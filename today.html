@@ -277,7 +277,7 @@ html.st-dark img,html.st-dark video,html.st-dark iframe,html.st-dark canvas{filt
           data[x.name] = (x.type === 'number' || x.type === 'range') && x.value !== '' ? Number(x.value) : x.value;
         });
 
-        // 작성 시간 자동 생성 및 추가 (구글 시트 헤더명: '작성 시간')
+        // 작성 시간(createdAt) 자동 생성 및 추가 (구글 시트 헤더명: '작성 시간')
         var now = new Date();
         data['작성 시간'] = now.getFullYear() + '-' + 
           ('0' + (now.getMonth() + 1)).slice(-2) + '-' + 
