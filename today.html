@@ -161,13 +161,13 @@ html.st-dark img,html.st-dark video,html.st-dark iframe,html.st-dark canvas{filt
 <div class="st-dset">
   <form class="st-sec st-dform" data-st="dform" data-tab="평점" data-api="https://script.google.com/macros/s/AKfycbxpOULcNvdE0Q1xqZaFiGILSVgmGa10KWk7eqKp3I47htvkCNcPFGP4cz9pyD6bRG55/exec">
     <h2 class="st-h">별점 남기기</h2>
-    <label class="st-fl"><span>이름</span><input name="항목" required="" type="text" maxlength="100"></label>
+    <label class="st-fl"><span>이름</span><input name="이름" required="" type="text" maxlength="100" placeholder="예: 홍길동"></label>
     <label class="st-fl"><span>별점</span><select name="별점" required="" data-kind="rating"><option value="5">★★★★★ (5)</option><option value="4">★★★★☆ (4)</option><option value="3">★★★☆☆ (3)</option><option value="2">★★☆☆☆ (2)</option><option value="1">★☆☆☆☆ (1)</option></select></label>
     <label class="st-fl"><span>한 줄 평</span><input name="한 줄 평" type="text" maxlength="100"></label>
     <button class="st-btn st-sub" type="submit">저장하기</button>
     <p class="st-fmsg" aria-live="polite"></p>
   </form>
-  <section class="st-sec st-dlist" data-st="dlist" data-tab="평점" data-api="https://script.google.com/macros/s/AKfycbxpOULcNvdE0Q1xqZaFiGILSVgmGa10KWk7eqKp3I47htvkCNcPFGP4cz9pyD6bRG55/exec" data-show="항목,별점,한 줄 평,createdAt" data-view="card" data-sort="createdAt" data-desc="1" data-limit="20" data-stars="별점">
+  <section class="st-sec st-dlist" data-st="dlist" data-tab="평점" data-api="https://script.google.com/macros/s/AKfycbxpOULcNvdE0Q1xqZaFiGILSVgmGa10KWk7eqKp3I47htvkCNcPFGP4cz9pyD6bRG55/exec" data-show="이름,별점,한 줄 평,작성 시간" data-view="card" data-sort="작성 시간" data-desc="1" data-limit="20" data-stars="별점">
     <div class="st-dl-top">
       <h2 class="st-h">평가 목록</h2>
       <button class="st-dl-rf" type="button">↻ 새로고침</button>
@@ -276,6 +276,16 @@ html.st-dark img,html.st-dark video,html.st-dark iframe,html.st-dark canvas{filt
           if (!x.name || (x.type === 'radio' && !x.checked)) return;
           data[x.name] = (x.type === 'number' || x.type === 'range') && x.value !== '' ? Number(x.value) : x.value;
         });
+
+        // 작성 시간 자동 생성 및 추가 (구글 시트 헤더명: '작성 시간')
+        var now = new Date();
+        data['작성 시간'] = now.getFullYear() + '-' + 
+          ('0' + (now.getMonth() + 1)).slice(-2) + '-' + 
+          ('0' + now.getDate()).slice(-2) + ' ' + 
+          ('0' + now.getHours()).slice(-2) + ':' + 
+          ('0' + now.getMinutes()).slice(-2) + ':' + 
+          ('0' + now.getSeconds()).slice(-2);
+
         sb.disabled = true; msg.textContent = '저장하는 중…';
         stPost(base, { action: 'add', tab: tab, data: data }).then(function (j) {
           try { localStorage.setItem('st-tok-' + tab + '-' + j.id, j.token); } catch (x) {}
@@ -328,7 +338,7 @@ html.st-dark img,html.st-dark video,html.st-dark iframe,html.st-dark canvas{filt
       function draw(rows) {
         out.innerHTML = ''; out.className = 'st-dl-out' + (view === 'bubble' ? ' st-dl-b' : '');
         if (!rows.length) { out.appendChild(mk('p', 'st-dmsg', mine && !EDIT ? '이 기기에서 쓴 글이 아직 없어요.' : '보여 줄 글이 없어요. 첫 번째로 남겨 보세요!')); return; }
-        var cs = cols.length ? cols : Object.keys(rows[0]).filter(function (k) { return k !== 'id' && k !== 'createdAt'; });
+        var cs = cols.length ? cols : Object.keys(rows[0]).filter(function (k) { return k !== 'id' && k !== 'createdAt' && k !== '작성 시간'; });
         if (chk) cs = cs.filter(function (c) { return c !== chk; });
         if (view === 'table') {
           var w = mk('div', 'st-dl-tw'), t = mk('table', 'st-dl-t'), hr = mk('tr');
@@ -341,7 +351,7 @@ html.st-dark img,html.st-dark video,html.st-dark iframe,html.st-dark canvas{filt
           var it = mk('div', 'st-dl-i' + (isOn(r) ? ' is-done' : ''));
           cs.forEach(function (c, i) {
             var v = val(r, c); if (v === '') return;
-            if (c === 'createdAt') { it.appendChild(mk('p', 'st-sm', v)); return; }
+            if (c === 'createdAt' || c === '작성 시간') { it.appendChild(mk('p', 'st-sm', v)); return; }
             var p = mk('p', i === 0 ? 'st-t' : '');
             if (i > 0 && view === 'card') p.appendChild(mk('span', 'st-k', lab(c)));
             p.appendChild(document.createTextNode(v)); it.appendChild(p);
@@ -370,71 +380,20 @@ html.st-dark img,html.st-dark video,html.st-dark iframe,html.st-dark canvas{filt
       }
       function demo() {
         var cs = cols.length ? cols : ['항목'];
-        return [1, 2, 3].map(function (n) { var r = { id: 'x' + n }; cs.forEach(function (c) { r[c] = c === 'createdAt' ? '2026-12-0' + n + ' 09:00' : stars.indexOf(c) >= 0 ? 5 - n : (c === fcol ? '예시 ' + (n % 2 + 1) : '예시 ' + n); }); return r; });
+        return [1, 2, 3].map(function (n) { var r = { id: 'x' + n }; cs.forEach(function (c) { r[c] = (c === 'createdAt' || c === '작성 시간') ? '2026-12-0' + n + ' 09:00' : stars.indexOf(c) >= 0 ? 5 - n : (c === fcol ? '예시 ' + (n % 2 + 1) : '예시 ' + n); }); return r; });
       }
       function load() {
         if (EDIT || !base) { rows0 = demo(); if (chk) rows0.forEach(function (r, n) { r[chk] = n === 1 ? ON : OFF; }); drawF(); show(); if (!EDIT) note.textContent = '※ 예시 모습이에요. 백엔드 주소를 연결하면 진짜 데이터가 나와요.'; return; }
         note.textContent = '불러오는 중…';
-        stGet(base, { action: 'list', tab: tab, sort: L.getAttribute('data-sort') || 'createdAt', desc: L.getAttribute('data-desc') ? 'true' : '', limit: (fcol || wantQ || mine) ? 300 : lim })
-          .then(function (j) { note.textContent = mine ? '이 기기에서 쓴 글만 보여요.' : ''; rows0 = j.rows; if (chk) rows0.forEach(function (r) { if (r[chk] === undefined || r[chk] === '') r[chk] = OFF; }); drawF(); show(); }).catch(function (err) { note.textContent = '불러오지 못했어요. ' + errText(err); });
+        stGet(base, { action: 'list', tab: tab, sort: L.getAttribute('data-sort') || '작성 시간', desc: L.getAttribute('data-desc') ? 'true' : '', limit: lim }).then(function (j) {
+          rows0 = j.rows || [];
+          drawF(); show(); note.textContent = '';
+        }).catch(function (err) { note.textContent = '불러오지 못했어요. ' + errText(err); });
       }
       load();
-      document.addEventListener('st-data', function () { if (!EDIT && base) load(); });
+      document.addEventListener('st-data', load);
     });
-    each('[data-st="dstat"]', function (B) {
-      var base = B.getAttribute('data-api'), tab = B.getAttribute('data-tab') || 'data', out = B.querySelector('.st-ds-out');
-      if (!out) return;
-      var ON = B.getAttribute('data-on') || 'O', topT = B.getAttribute('data-top') || '';
-      var calc = B.getAttribute('data-calc') || 'count', field = B.getAttribute('data-field') || '', group = B.getAttribute('data-group') || '', unit = B.getAttribute('data-unit') || '';
-      var note = mk('p', 'st-dmsg'); B.appendChild(note);
-      function pick(o) { var v = calc === 'count' ? o.count : o[calc]; return v === undefined ? null : v; }
-      function fmt(v) { return v === null ? '-' : Number(v).toLocaleString('ko-KR') + unit; }
-      function bars(map) {
-        var ks = Object.keys(map).sort(function (a, b) { return B.getAttribute('data-order') === 'key' ? (a < b ? -1 : a > b ? 1 : 0) : map[b] - map[a]; }), mx = Math.max.apply(null, ks.map(function (k) { return map[k]; }).concat(1));
-        var box = mk('div', 'st-ds-bars');
-        ks.forEach(function (k) { var r = mk('div', 'st-ds-row'), b = mk('span', 'st-ds-bar'), i = mk('i'); i.style.width = Math.round(map[k] / mx * 100) + '%'; b.appendChild(i); r.appendChild(mk('span', '', k)); r.appendChild(b); r.appendChild(mk('span', '', fmt(map[k]))); box.appendChild(r); });
-        return box;
-      }
-      function draw(j) {
-        out.innerHTML = '';
-        if (calc === 'ratio') {
-          var tot = j.total != null ? j.total : j.all.count, g0 = j.groups && j.groups[ON], okN = g0 ? g0.count : 0, pc = tot ? Math.round(okN / tot * 100) : 0;
-          out.appendChild(mk('p', 'st-ds-num', pc + '%'));
-          var rw = mk('div', 'st-ds-bars'), rr = mk('div', 'st-ds-row'), rb = mk('span', 'st-ds-bar'), ri = mk('i'); ri.style.width = pc + '%'; rb.appendChild(ri);
-          rr.appendChild(mk('span', '', '')); rr.appendChild(rb); rr.appendChild(mk('span', '', okN + '/' + tot)); rw.appendChild(rr); out.appendChild(rw);
-          return;
-        }
-        var v = pick(j.all);
-        out.appendChild(mk('p', 'st-ds-num', fmt(v)));
-        if (v === null && field) { note.textContent = '"' + field + '" 열에는 계산할 숫자가 없어요.'; return; }
-        var m = {};
-        if (group && j.groups) { Object.keys(j.groups).forEach(function (g) { var x = pick(j.groups[g]); m[g] = x === null ? 0 : x; }); }
-        else if (!group && field && calc === 'count' && j.all.values) { m = j.all.values; }
-        if (Object.keys(m).length) out.appendChild(bars(m));
-        if (topT && Object.keys(m).length) {
-          var tk2 = Object.keys(m).sort(function (a, b) { return m[b] - m[a]; })[0];
-          if (m[tk2] > 0) out.appendChild(mk('p', 'st-ds-top', topT + ': ' + tk2 + ' (' + fmt(m[tk2]) + ')'));
-        }
-      }
-      function demo() {
-        var g = { '예시 A': { count: 6, sum: 30000, avg: 5000 }, '예시 B': { count: 4, sum: 12000, avg: 3000 }, '예시 C': { count: 2, sum: 6000, avg: 3000 } };
-        if (calc === 'ratio') { var gg = {}; gg[ON] = { count: 7 }; return { total: 12, all: { count: 12 }, groups: gg }; }
-        return { all: { count: 12, sum: 48000, avg: 4000, min: 500, max: 15000, values: { '예시 A': 6, '예시 B': 4, '예시 C': 2 } }, groups: g };
-      }
-      function load() {
-        if (EDIT || !base) { draw(demo()); if (!EDIT) note.textContent = '※ 예시 모습이에요. 백엔드 주소를 연결하면 진짜 데이터가 나와요.'; return; }
-        stGet(base, { action: 'stats', tab: tab, field: calc === 'ratio' ? '' : field, groupBy: group }).then(function (j) { note.textContent = ''; draw(j); }).catch(function (err) { note.textContent = '불러오지 못했어요. ' + errText(err); });
-      }
-      load();
-      document.addEventListener('st-data', function () { if (!EDIT && base) load(); });
-    });
-    // 스크롤 등장 효과: 화면에 들어오면 나타남 (지원하지 않는 브라우저·움직임 줄이기 설정에서는 그냥 보임)
-    var ins = document.querySelectorAll('[data-st-in]');
-    if (ins.length && 'IntersectionObserver' in window && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) {
-      document.documentElement.classList.add('st-js');
-      var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target); } }); }, { threshold: 0.08 });
-      Array.prototype.forEach.call(ins, function (e) { io.observe(e); });
-    }
-  })();
+})();
 </script>
-</body></html>
+</body>
+</html>
