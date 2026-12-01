@@ -165,7 +165,7 @@ html.st-dark img,html.st-dark video,html.st-dark iframe,html.st-dark canvas{filt
       <button class="st-btn st-sub" type="submit">저장하기</button>
       <p class="st-fmsg" aria-live="polite"></p>
     </form>
-    <section class="st-sec st-dlist" data-st="dlist" data-tab="선호 메뉴" data-api="https://script.google.com/macros/s/AKfycbxpOULcNvdE0Q1xqZaFiGILSVgmGa10KWk7eqKp3I47htvkCNcPFGP4cz9pyD6bRG55/exec" data-show="이름,내용,createdAt" data-view="bubble" data-sort="createdAt" data-desc="1" data-limit="20" data-search="">
+    <section class="st-sec st-dlist" data-st="dlist" data-tab="선호 메뉴" data-api="https://script.google.com/macros/s/AKfycbxpOULcNvdE0Q1xqZaFiGILSVgmGa10KWk7eqKp3I47htvkCNcPFGP4cz9pyD6bRG55/exec" data-show="이름,내용,작성 시간" data-view="bubble" data-sort="작성 시간" data-desc="1" data-limit="20" data-search="">
       <div class="st-dl-top">
         <h2 class="st-h">친구들이 남긴 글</h2>
         <button class="st-dl-rf" type="button">↻ 새로고침</button>
@@ -229,7 +229,7 @@ html.st-dark img,html.st-dark video,html.st-dark iframe,html.st-dark canvas{filt
     });
     each('[data-st="dark"]', function (b) {
       try { if (localStorage.getItem('st-dark') === '1') document.documentElement.classList.add('st-dark'); } catch (e) {}
-      b.addEventListener('click', function () { var on = document.documentElement.classList.toggle('st-dark'); try { localStorage.setItem('st-dark', on ? '1' : '0'); } catch (e) {} });
+      b.addEventListener('click', function () { var on = document.documentElement.classList.toggle('st-dark'); try { localStorage.setItem(key, on ? '1' : '0'); } catch (e) {} });
     });
 
     // ---- 데이터 블록: 입력 폼 · 목록 · 통계 (백엔드 주소와 탭 이름으로 연결) ----
@@ -279,9 +279,9 @@ html.st-dark img,html.st-dark video,html.st-dark iframe,html.st-dark canvas{filt
           data[x.name] = (x.type === 'number' || x.type === 'range') && x.value !== '' ? Number(x.value) : x.value;
         });
 
-        // 작성 시간(createdAt) 자동 생성 및 추가
+        // 작성 시간 자동 생성 및 추가 (시트 헤더명: '작성 시간')
         var now = new Date();
-        data['createdAt'] = now.getFullYear() + '-' + 
+        data['작성 시간'] = now.getFullYear() + '-' + 
           ('0' + (now.getMonth() + 1)).slice(-2) + '-' + 
           ('0' + now.getDate()).slice(-2) + ' ' + 
           ('0' + now.getHours()).slice(-2) + ':' + 
@@ -340,7 +340,7 @@ html.st-dark img,html.st-dark video,html.st-dark iframe,html.st-dark canvas{filt
       function draw(rows) {
         out.innerHTML = ''; out.className = 'st-dl-out' + (view === 'bubble' ? ' st-dl-b' : '');
         if (!rows.length) { out.appendChild(mk('p', 'st-dmsg', mine && !EDIT ? '이 기기에서 쓴 글이 아직 없어요.' : '보여 줄 글이 없어요. 첫 번째로 남겨 보세요!')); return; }
-        var cs = cols.length ? cols : Object.keys(rows[0]).filter(function (k) { return k !== 'id' && k !== 'createdAt'; });
+        var cs = cols.length ? cols : Object.keys(rows[0]).filter(function (k) { return k !== 'id' && k !== 'createdAt' && k !== '작성 시간'; });
         if (chk) cs = cs.filter(function (c) { return c !== chk; });
         if (view === 'table') {
           var w = mk('div', 'st-dl-tw'), t = mk('table', 'st-dl-t'), hr = mk('tr');
@@ -353,7 +353,7 @@ html.st-dark img,html.st-dark video,html.st-dark iframe,html.st-dark canvas{filt
           var it = mk('div', 'st-dl-i' + (isOn(r) ? ' is-done' : ''));
           cs.forEach(function (c, i) {
             var v = val(r, c); if (v === '') return;
-            if (c === 'createdAt') { it.appendChild(mk('p', 'st-sm', v)); return; }
+            if (c === 'createdAt' || c === '작성 시간') { it.appendChild(mk('p', 'st-sm', v)); return; }
             var p = mk('p', i === 0 ? 'st-t' : '');
             if (i > 0 && view === 'card') p.appendChild(mk('span', 'st-k', lab(c)));
             p.appendChild(document.createTextNode(v)); it.appendChild(p);
@@ -382,7 +382,7 @@ html.st-dark img,html.st-dark video,html.st-dark iframe,html.st-dark canvas{filt
       }
       function demo() {
         var cs = cols.length ? cols : ['항목'];
-        return [1, 2, 3].map(function (n) { var r = { id: 'x' + n }; cs.forEach(function (c) { r[c] = c === 'createdAt' ? '2026-12-0' + n + ' 09:00' : stars.indexOf(c) >= 0 ? 5 - n : (c === fcol ? '예시 ' + (n % 2 + 1) : '예시 ' + n); }); return r; });
+        return [1, 2, 3].map(function (n) { var r = { id: 'x' + n }; cs.forEach(function (c) { r[c] = (c === 'createdAt' || c === '작성 시간') ? '2026-12-0' + n + ' 09:00' : stars.indexOf(c) >= 0 ? 5 - n : (c === fcol ? '예시 ' + (n % 2 + 1) : '예시 ' + n); }); return r; });
       }
       function load() {
         if (EDIT || !base) { rows0 = demo(); if (chk) rows0.forEach(function (r, n) { r[chk] = n === 1 ? ON : OFF; }); drawF(); show(); if (!EDIT) note.textContent = '※ 예시 모습이에요. 백엔드 주소를 연결하면 진짜 데이터가 나와요.'; return; }
